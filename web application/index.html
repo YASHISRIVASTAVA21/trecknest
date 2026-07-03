@@ -1,0 +1,1159 @@
+import { useState, useEffect, useRef } from "react";
+
+// ─── ICONS (inline SVG) ─────────────────────────────────────────────────────
+const Icon = ({ name, size = 20, className = "" }) => {
+  const icons = {
+    map: <><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></>,
+    compass: <><circle cx="12" cy="12" r="10"/><polygon points="16.24,7.76 14.12,14.12 7.76,16.24 9.88,9.88"/></>,
+    sun: <><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></>,
+    users: <><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></>,
+    heart: <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>,
+    share: <><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></>,
+    star: <polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/>,
+    zap: <polygon points="13,2 3,14 12,14 11,22 21,10 12,10"/>,
+    camera: <><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></>,
+    globe: <><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></>,
+    check: <polyline points="20,6 9,17 4,12"/>,
+    arrow: <><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12,5 19,12 12,19"/></>,
+    close: <><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></>,
+    menu: <><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></>,
+    sparkle: <><path d="M12 3L13.5 8.5L19 10L13.5 11.5L12 17L10.5 11.5L5 10L10.5 8.5Z"/><path d="M5 3L5.75 5.25L8 6L5.75 6.75L5 9L4.25 6.75L2 6L4.25 5.25Z"/><path d="M19 14L19.75 16.25L22 17L19.75 17.75L19 20L18.25 17.75L16 17L18.25 16.25Z"/></>,
+    dollar: <><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></>,
+    calendar: <><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></>,
+    mountain: <><polygon points="8,3 2,21 22,21 16,3"/><polyline points="8,3 12,9 16,3"/></>,
+    coffee: <><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></>,
+    wifi: <><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 16 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></>,
+    plane: <><path d="M17.8 19.2L16 11l3.5-3.5C21 6 21 4 19.5 2.5c-1.5-1.5-3.5-1.5-5 0L11 6 2.8 4.2l-1.5 1.5c-.3.3 0 .7.4.8l6.4 1.7-1 3-3 .5-.6.6c-.3.3 0 .7.4.8l4.5 1.2 1.2 4.5c.1.4.5.7.8.4l.6-.6.5-3 3-1 1.7 6.4c.1.4.5.7.8.4l1.5-1.5z"/></>,
+    bolt: <polygon points="13,2 3,14 12,14 11,22 21,10 12,10"/>,
+  };
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className}>
+      {icons[name]}
+    </svg>
+  );
+};
+
+// ─── CONSTANTS ───────────────────────────────────────────────────────────────
+const DESTINATIONS = [
+  { name: "Santorini", country: "Greece", img: "https://images.unsplash.com/photo-1570077188670-e3a8d69ac5ff?w=600&q=80", tags: ["Romantic", "Luxury"], season: "May–Sep", budget: "$$$$", vibe: "🌅" },
+  { name: "Bali", country: "Indonesia", img: "https://images.unsplash.com/photo-1537996194471-e657df975ab4?w=600&q=80", tags: ["Adventure", "Cultural"], season: "Apr–Oct", budget: "$$", vibe: "🌿" },
+  { name: "Tokyo", country: "Japan", img: "https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?w=600&q=80", tags: ["City", "Food"], season: "Mar–May", budget: "$$$", vibe: "🏙️" },
+  { name: "Patagonia", country: "Chile/Argentina", img: "https://images.unsplash.com/photo-1501854140801-50d01698950b?w=600&q=80", tags: ["Adventure", "Nature"], season: "Nov–Mar", budget: "$$$", vibe: "🏔️" },
+  { name: "Amalfi Coast", country: "Italy", img: "https://images.unsplash.com/photo-1533106497176-45ae19e68ba2?w=600&q=80", tags: ["Romantic", "Scenic"], season: "Jun–Sep", budget: "$$$$", vibe: "🍋" },
+  { name: "Rajasthan", country: "India", img: "https://images.unsplash.com/photo-1524492412937-b28074a5d7da?w=600&q=80", tags: ["Cultural", "Budget Friendly"], season: "Oct–Mar", budget: "$", vibe: "🏰" },
+];
+
+const TESTIMONIALS = [
+  { name: "Priya K.", handle: "@priyaexplores", avatar: "https://i.pravatar.cc/80?img=47", text: "Trecknest planned my entire Bali solo trip in under 5 mins. The AI itinerary was actually fire 🔥 — way better than anything I could've done manually.", stars: 5, trip: "Bali Solo" },
+  { name: "Arjun & Nisha", handle: "@coupletravels", avatar: "https://i.pravatar.cc/80?img=32", text: "Our Santorini honeymoon was literally PERFECT because of this. The budget breakdown saved us so much stress. 10/10 would recommend to every couple.", stars: 5, trip: "Santorini Couple" },
+  { name: "The Squad 🤙", handle: "@groupgoals", avatar: "https://i.pravatar.cc/80?img=15", text: "Six friends, one app, zero fights about planning. Trecknest's group trip feature is unreal — everyone got to pick activities and it built a vibe-matched itinerary.", stars: 5, trip: "Tokyo Group" },
+  { name: "Meera S.", handle: "@wanderlustmeera", avatar: "https://i.pravatar.cc/80?img=56", text: "I was skeptical of AI trip planning but this genuinely surprised me. The day-wise breakdown with estimated costs feels like having a personal travel advisor.", stars: 5, trip: "Patagonia Solo" },
+];
+
+const FAQS = [
+  { q: "How does AI itinerary generation work?", a: "Trecknest uses advanced AI trained on millions of travel routes, traveler reviews, and destination data. Input your preferences and we generate a hyper-personalized day-by-day plan in seconds." },
+  { q: "Can I edit the generated itinerary?", a: "Absolutely. Every itinerary is fully editable — drag-and-drop activities, swap stays, adjust timing, and share changes with travel companions in real-time." },
+  { q: "Is the budget estimate accurate?", a: "Our estimates are based on real-time data from flights, hotels, and activity providers. We refresh pricing daily and show you budget ranges from budget to luxury." },
+  { q: "Can I plan group trips?", a: "Yes! Group planning is one of our superpowers. Invite friends to collaborate, vote on activities, and sync preferences — no more endless WhatsApp group chaos." },
+  { q: "Do you support offline access?", a: "Pro and Wanderer plan users can download complete itineraries for offline access — perfect for when you're exploring without signal in the mountains or jungle." },
+];
+
+const PLANS = [
+  { name: "Explorer", price: "Free", desc: "Perfect to start your journey", color: "from-slate-700 to-slate-600", features: ["3 AI itineraries/month", "Basic destination discovery", "Budget estimator", "Mobile app access"] },
+  { name: "Nomad", price: "$9", period: "/mo", desc: "For the frequent traveler", color: "from-violet-600 to-cyan-600", badge: "Most Popular", features: ["Unlimited itineraries", "Collaborative planning", "Offline access", "Priority AI generation", "Mood board creator", "Weather integration"] },
+  { name: "Wanderer", price: "$24", period: "/mo", desc: "For the travel obsessed", color: "from-amber-500 to-rose-500", features: ["Everything in Nomad", "Concierge support", "Exclusive deals", "Early feature access", "Custom trip templates", "API access"] },
+];
+
+// ─── SAMPLE ITINERARY ─────────────────────────────────────────────────────────
+const SAMPLE_ITINERARY = {
+  destination: "Bali, Indonesia",
+  days: [
+    {
+      day: 1, title: "Arrival & Ubud Immersion",
+      activities: [
+        { time: "10:00", name: "Land at Ngurah Rai Airport", type: "travel", cost: "$0", icon: "plane" },
+        { time: "12:30", name: "Check-in: The Layar Villa", type: "stay", cost: "$85/night", icon: "wifi" },
+        { time: "15:00", name: "Tegallalang Rice Terraces", type: "sight", cost: "$5", icon: "mountain" },
+        { time: "18:00", name: "Sunset Dinner at Locavore", type: "food", cost: "$40", icon: "coffee" },
+      ]
+    },
+    {
+      day: 2, title: "Temple Trail & Sacred Forests",
+      activities: [
+        { time: "07:00", name: "Tirta Empul Temple (sunrise)", type: "sight", cost: "$3", icon: "sun" },
+        { time: "10:00", name: "Ubud Sacred Monkey Forest", type: "nature", cost: "$4", icon: "globe" },
+        { time: "13:00", name: "Local Warungs Food Tour", type: "food", cost: "$12", icon: "coffee" },
+        { time: "17:00", name: "Traditional Kecak Fire Dance", type: "culture", cost: "$10", icon: "zap" },
+      ]
+    },
+    {
+      day: 3, title: "Beach Day & Surf Vibes",
+      activities: [
+        { time: "08:00", name: "Drive to Seminyak Beach", type: "travel", cost: "$8", icon: "plane" },
+        { time: "09:30", name: "Surf Lesson at Kuta", type: "adventure", cost: "$25", icon: "zap" },
+        { time: "13:00", name: "Beach Club Brunch", type: "food", cost: "$30", icon: "coffee" },
+        { time: "20:00", name: "Rooftop Bar Night", type: "nightlife", cost: "$20", icon: "star" },
+      ]
+    },
+  ]
+};
+
+// ─── COMPONENTS ──────────────────────────────────────────────────────────────
+
+function Navbar({ scrolled }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <nav style={{
+      position: "fixed", top: 0, left: 0, right: 0, zIndex: 100,
+      padding: scrolled ? "12px 32px" : "20px 32px",
+      background: scrolled ? "rgba(5,5,20,0.85)" : "transparent",
+      backdropFilter: scrolled ? "blur(20px)" : "none",
+      borderBottom: scrolled ? "1px solid rgba(255,255,255,0.07)" : "none",
+      transition: "all 0.4s cubic-bezier(0.16,1,0.3,1)",
+      display: "flex", alignItems: "center", justifyContent: "space-between",
+    }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        <div style={{
+          width: 36, height: 36, borderRadius: 10,
+          background: "linear-gradient(135deg, #7c3aed, #06b6d4)",
+          display: "flex", alignItems: "center", justifyContent: "center",
+        }}>
+          <Icon name="compass" size={18} className="" style={{ color: "white" }} />
+        </div>
+        <span style={{ fontFamily: "'Clash Display', 'Syne', sans-serif", fontSize: 22, fontWeight: 700, color: "#fff", letterSpacing: "-0.5px" }}>
+          Trecknest
+        </span>
+      </div>
+
+      <div style={{ display: "flex", gap: 32, alignItems: "center" }}>
+        {["Destinations", "Plan", "Pricing", "About"].map(item => (
+          <a key={item} href={`#${item.toLowerCase()}`} style={{
+            color: "rgba(255,255,255,0.7)", fontSize: 14, fontWeight: 500, textDecoration: "none",
+            transition: "color 0.2s", fontFamily: "inherit",
+          }}
+            onMouseEnter={e => e.target.style.color = "#fff"}
+            onMouseLeave={e => e.target.style.color = "rgba(255,255,255,0.7)"}
+          >{item}</a>
+        ))}
+        <button style={{
+          padding: "9px 22px", borderRadius: 50, border: "1.5px solid rgba(255,255,255,0.2)",
+          background: "rgba(255,255,255,0.08)", color: "#fff", fontSize: 13, fontWeight: 600,
+          cursor: "pointer", backdropFilter: "blur(10px)", transition: "all 0.2s",
+          fontFamily: "inherit",
+        }}
+          onMouseEnter={e => { e.target.style.background = "rgba(255,255,255,0.15)"; e.target.style.borderColor = "rgba(255,255,255,0.4)"; }}
+          onMouseLeave={e => { e.target.style.background = "rgba(255,255,255,0.08)"; e.target.style.borderColor = "rgba(255,255,255,0.2)"; }}
+        >Sign In</button>
+      </div>
+    </nav>
+  );
+}
+
+function HeroSection({ onPlanClick }) {
+  const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
+
+  useEffect(() => {
+    const handler = e => setMousePos({ x: e.clientX / window.innerWidth, y: e.clientY / window.innerHeight });
+    window.addEventListener("mousemove", handler);
+    return () => window.removeEventListener("mousemove", handler);
+  }, []);
+
+  const floatX = (mousePos.x - 0.5) * 30;
+  const floatY = (mousePos.y - 0.5) * 30;
+
+  return (
+    <section style={{
+      minHeight: "100vh", display: "flex", flexDirection: "column",
+      alignItems: "center", justifyContent: "center",
+      position: "relative", overflow: "hidden", padding: "120px 24px 80px",
+      textAlign: "center",
+    }}>
+      {/* Background blobs */}
+      <div style={{
+        position: "absolute", top: "10%", left: "15%", width: 600, height: 600,
+        borderRadius: "50%", background: "radial-gradient(circle, rgba(124,58,237,0.25) 0%, transparent 70%)",
+        filter: "blur(60px)", transform: `translate(${floatX * 0.5}px, ${floatY * 0.5}px)`,
+        transition: "transform 0.8s ease", pointerEvents: "none",
+      }} />
+      <div style={{
+        position: "absolute", bottom: "10%", right: "10%", width: 500, height: 500,
+        borderRadius: "50%", background: "radial-gradient(circle, rgba(6,182,212,0.2) 0%, transparent 70%)",
+        filter: "blur(60px)", transform: `translate(${-floatX * 0.3}px, ${-floatY * 0.3}px)`,
+        transition: "transform 0.8s ease", pointerEvents: "none",
+      }} />
+      <div style={{
+        position: "absolute", top: "50%", left: "50%", width: 400, height: 400,
+        borderRadius: "50%", background: "radial-gradient(circle, rgba(244,114,182,0.12) 0%, transparent 70%)",
+        filter: "blur(80px)", transform: `translate(-50%, -50%) translate(${floatX * 0.2}px, ${floatY * 0.2}px)`,
+        transition: "transform 0.8s ease", pointerEvents: "none",
+      }} />
+
+      {/* Grid overlay */}
+      <div style={{
+        position: "absolute", inset: 0, opacity: 0.03,
+        backgroundImage: "linear-gradient(rgba(255,255,255,0.8) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.8) 1px, transparent 1px)",
+        backgroundSize: "60px 60px",
+      }} />
+
+      {/* Badge */}
+      <div style={{
+        display: "inline-flex", alignItems: "center", gap: 8,
+        padding: "8px 18px", borderRadius: 50, marginBottom: 32,
+        background: "rgba(124,58,237,0.15)", border: "1px solid rgba(124,58,237,0.4)",
+        backdropFilter: "blur(10px)",
+        animation: "fadeInDown 0.8s ease forwards",
+      }}>
+        <Icon name="sparkle" size={14} />
+        <span style={{ fontSize: 13, color: "#c4b5fd", fontWeight: 600, letterSpacing: "0.05em" }}>
+          AI-Powered Trip Planning · Now in Beta
+        </span>
+      </div>
+
+      {/* Headline */}
+      <h1 style={{
+        fontSize: "clamp(48px, 8vw, 100px)", fontWeight: 800, lineHeight: 1.0,
+        letterSpacing: "-3px", marginBottom: 28, maxWidth: 1000,
+        fontFamily: "'Syne', 'Clash Display', sans-serif",
+        animation: "fadeInUp 0.9s ease 0.1s both",
+      }}>
+        <span style={{ color: "#fff" }}>Your Next</span>
+        <br />
+        <span style={{
+          background: "linear-gradient(135deg, #7c3aed 0%, #06b6d4 50%, #f472b6 100%)",
+          WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent",
+          backgroundClip: "text",
+        }}>Adventure,</span>
+        <br />
+        <span style={{ color: "#fff" }}>Designed by AI.</span>
+      </h1>
+
+      <p style={{
+        fontSize: "clamp(16px, 2vw, 20px)", color: "rgba(255,255,255,0.55)",
+        maxWidth: 600, lineHeight: 1.7, marginBottom: 48,
+        fontFamily: "'DM Sans', sans-serif",
+        animation: "fadeInUp 0.9s ease 0.2s both",
+      }}>
+        Tell us your vibe — solo escape, couple getaway, or squad adventure. Trecknest builds hyper-personalized itineraries in seconds. No more tab-switching chaos.
+      </p>
+
+      {/* CTAs */}
+      <div style={{ display: "flex", gap: 16, flexWrap: "wrap", justifyContent: "center", animation: "fadeInUp 0.9s ease 0.3s both" }}>
+        <button onClick={onPlanClick} style={{
+          padding: "16px 36px", borderRadius: 50, border: "none",
+          background: "linear-gradient(135deg, #7c3aed, #06b6d4)",
+          color: "#fff", fontSize: 15, fontWeight: 700, cursor: "pointer",
+          display: "flex", alignItems: "center", gap: 8,
+          boxShadow: "0 0 40px rgba(124,58,237,0.4)",
+          transition: "all 0.3s", fontFamily: "inherit",
+        }}
+          onMouseEnter={e => { e.currentTarget.style.transform = "translateY(-2px) scale(1.02)"; e.currentTarget.style.boxShadow = "0 0 60px rgba(124,58,237,0.6)"; }}
+          onMouseLeave={e => { e.currentTarget.style.transform = "translateY(0) scale(1)"; e.currentTarget.style.boxShadow = "0 0 40px rgba(124,58,237,0.4)"; }}
+        >
+          <Icon name="sparkle" size={16} /> Plan My Trip
+        </button>
+        <a href="#destinations" style={{
+          padding: "16px 36px", borderRadius: 50,
+          border: "1.5px solid rgba(255,255,255,0.2)",
+          background: "rgba(255,255,255,0.05)", color: "#fff",
+          fontSize: 15, fontWeight: 600, cursor: "pointer", textDecoration: "none",
+          display: "flex", alignItems: "center", gap: 8,
+          backdropFilter: "blur(10px)", transition: "all 0.3s", fontFamily: "inherit",
+        }}
+          onMouseEnter={e => { e.currentTarget.style.background = "rgba(255,255,255,0.1)"; e.currentTarget.style.transform = "translateY(-2px)"; }}
+          onMouseLeave={e => { e.currentTarget.style.background = "rgba(255,255,255,0.05)"; e.currentTarget.style.transform = "translateY(0)"; }}
+        >
+          <Icon name="globe" size={16} /> Explore Destinations
+        </a>
+      </div>
+
+      {/* Stats */}
+      <div style={{
+        display: "flex", gap: 48, marginTop: 72, flexWrap: "wrap", justifyContent: "center",
+        animation: "fadeInUp 0.9s ease 0.4s both",
+      }}>
+        {[["50K+", "Trips Planned"], ["190+", "Destinations"], ["4.9★", "Avg Rating"]].map(([num, label]) => (
+          <div key={label} style={{ textAlign: "center" }}>
+            <div style={{ fontSize: 28, fontWeight: 800, color: "#fff", fontFamily: "inherit" }}>{num}</div>
+            <div style={{ fontSize: 13, color: "rgba(255,255,255,0.45)", marginTop: 4 }}>{label}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Floating cards */}
+      <FloatingCard style={{ top: "25%", left: "5%", transform: `translate(${floatX * -0.8}px, ${floatY * -0.8}px)` }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <div style={{ fontSize: 28 }}>🗺️</div>
+          <div>
+            <div style={{ fontSize: 12, fontWeight: 700, color: "#fff" }}>Bali Solo Trip</div>
+            <div style={{ fontSize: 11, color: "rgba(255,255,255,0.5)" }}>7 days · $1,200</div>
+          </div>
+        </div>
+      </FloatingCard>
+      <FloatingCard style={{ top: "60%", right: "5%", transform: `translate(${floatX * 0.6}px, ${floatY * 0.6}px)` }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <div style={{ fontSize: 28 }}>✈️</div>
+          <div>
+            <div style={{ fontSize: 12, fontWeight: 700, color: "#fff" }}>AI Planning</div>
+            <div style={{ fontSize: 11, color: "rgba(255,255,255,0.5)" }}>Generated in 4s</div>
+          </div>
+        </div>
+      </FloatingCard>
+      <FloatingCard style={{ bottom: "20%", left: "8%", transform: `translate(${floatX * -0.4}px, ${floatY * -0.4}px)` }}>
+        <div style={{ fontSize: 24 }}>🌟</div>
+        <div style={{ fontSize: 12, fontWeight: 700, color: "#fff", marginTop: 4 }}>Top Pick</div>
+        <div style={{ fontSize: 11, color: "rgba(255,255,255,0.5)" }}>Santorini</div>
+      </FloatingCard>
+    </section>
+  );
+}
+
+function FloatingCard({ children, style }) {
+  return (
+    <div style={{
+      position: "absolute",
+      background: "rgba(255,255,255,0.07)",
+      backdropFilter: "blur(20px)",
+      border: "1px solid rgba(255,255,255,0.12)",
+      borderRadius: 16, padding: "14px 18px",
+      boxShadow: "0 8px 32px rgba(0,0,0,0.3)",
+      transition: "transform 0.8s cubic-bezier(0.16,1,0.3,1)",
+      ...style,
+    }}>
+      {children}
+    </div>
+  );
+}
+
+function PlannerSection() {
+  const [form, setForm] = useState({
+    destination: "", month: "", budget: "", days: "", tripType: "", interests: [],
+  });
+  const [itinerary, setItinerary] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [step, setStep] = useState(1);
+
+  const interests = ["🏔️ Adventure", "🍜 Food & Drink", "🎨 Culture", "🌿 Nature", "🎉 Nightlife", "🧘 Wellness", "📸 Photography", "🛍️ Shopping", "🏖️ Beaches", "💎 Luxury"];
+
+  const toggleInterest = (i) => {
+    setForm(f => ({
+      ...f, interests: f.interests.includes(i) ? f.interests.filter(x => x !== i) : [...f.interests, i]
+    }));
+  };
+
+  const generate = () => {
+    setLoading(true);
+    setTimeout(() => { setLoading(false); setItinerary(SAMPLE_ITINERARY); }, 2500);
+  };
+
+  return (
+    <section id="plan" style={{ padding: "100px 24px", maxWidth: 900, margin: "0 auto" }}>
+      <SectionLabel>Smart Planner</SectionLabel>
+      <h2 style={sectionHeading}>Build Your Perfect <GradientText>Itinerary</GradientText></h2>
+      <p style={sectionSub}>Tell us what you're dreaming of — we'll handle the rest in seconds.</p>
+
+      <div style={{
+        background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)",
+        borderRadius: 24, padding: "40px", backdropFilter: "blur(20px)",
+        boxShadow: "0 40px 80px rgba(0,0,0,0.4)",
+      }}>
+        {/* Step indicators */}
+        <div style={{ display: "flex", gap: 8, marginBottom: 36, flexWrap: "wrap" }}>
+          {["Where & When", "Your Style", "Interests"].map((label, i) => (
+            <div key={i} onClick={() => setStep(i + 1)} style={{
+              padding: "8px 18px", borderRadius: 50, fontSize: 13, fontWeight: 600,
+              cursor: "pointer", transition: "all 0.2s",
+              background: step === i + 1 ? "linear-gradient(135deg, #7c3aed, #06b6d4)" : "rgba(255,255,255,0.06)",
+              color: step === i + 1 ? "#fff" : "rgba(255,255,255,0.45)",
+              border: step !== i + 1 ? "1px solid rgba(255,255,255,0.08)" : "none",
+            }}>{i + 1}. {label}</div>
+          ))}
+        </div>
+
+        {step === 1 && (
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
+            <FormField label="🌍 Destination" placeholder="e.g. Bali, Tokyo, Patagonia..."
+              value={form.destination} onChange={v => setForm(f => ({ ...f, destination: v }))} />
+            <FormField label="📅 Travel Month" type="select"
+              options={["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]}
+              value={form.month} onChange={v => setForm(f => ({ ...f, month: v }))} />
+            <FormField label="⏱️ Duration (days)" placeholder="e.g. 5, 7, 14..."
+              value={form.days} onChange={v => setForm(f => ({ ...f, days: v }))} />
+            <FormField label="💰 Budget Range" type="select"
+              options={["Budget ($500-1K)", "Mid-Range ($1K-2.5K)", "Comfortable ($2.5K-5K)", "Luxury ($5K+)"]}
+              value={form.budget} onChange={v => setForm(f => ({ ...f, budget: v }))} />
+            <div style={{ gridColumn: "1/-1" }}>
+              <button onClick={() => setStep(2)} style={primaryBtn}>Continue →</button>
+            </div>
+          </div>
+        )}
+
+        {step === 2 && (
+          <div>
+            <label style={fieldLabel}>🧳 Trip Type</label>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 12, marginBottom: 24 }}>
+              {[["Solo", "Just me, myself, and I"], ["Couple", "Romance & adventures for two"], ["Family", "Fun for all ages"], ["Group", "The more the merrier"]].map(([type, desc]) => (
+                <div key={type} onClick={() => setForm(f => ({ ...f, tripType: type }))} style={{
+                  padding: "18px 20px", borderRadius: 16, cursor: "pointer", transition: "all 0.2s",
+                  border: `1.5px solid ${form.tripType === type ? "#7c3aed" : "rgba(255,255,255,0.1)"}`,
+                  background: form.tripType === type ? "rgba(124,58,237,0.15)" : "rgba(255,255,255,0.03)",
+                }}>
+                  <div style={{ fontWeight: 700, color: "#fff", marginBottom: 4 }}>{type}</div>
+                  <div style={{ fontSize: 12, color: "rgba(255,255,255,0.45)" }}>{desc}</div>
+                </div>
+              ))}
+            </div>
+            <div style={{ display: "flex", gap: 12 }}>
+              <button onClick={() => setStep(1)} style={ghostBtn}>← Back</button>
+              <button onClick={() => setStep(3)} style={primaryBtn}>Continue →</button>
+            </div>
+          </div>
+        )}
+
+        {step === 3 && (
+          <div>
+            <label style={fieldLabel}>✨ What are you into? (pick all that apply)</label>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginBottom: 28 }}>
+              {interests.map(i => (
+                <button key={i} onClick={() => toggleInterest(i)} style={{
+                  padding: "10px 18px", borderRadius: 50, fontSize: 13, fontWeight: 600,
+                  cursor: "pointer", transition: "all 0.2s",
+                  border: `1.5px solid ${form.interests.includes(i) ? "#06b6d4" : "rgba(255,255,255,0.1)"}`,
+                  background: form.interests.includes(i) ? "rgba(6,182,212,0.15)" : "rgba(255,255,255,0.03)",
+                  color: form.interests.includes(i) ? "#06b6d4" : "rgba(255,255,255,0.6)",
+                }}>{i}</button>
+              ))}
+            </div>
+            <div style={{ display: "flex", gap: 12 }}>
+              <button onClick={() => setStep(2)} style={ghostBtn}>← Back</button>
+              <button onClick={generate} disabled={loading} style={{
+                ...primaryBtn, opacity: loading ? 0.7 : 1,
+                display: "flex", alignItems: "center", gap: 10,
+              }}>
+                {loading ? (
+                  <><LoadingDots /> Generating magic...</>
+                ) : (
+                  <><Icon name="sparkle" size={16} /> Generate Itinerary</>
+                )}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {itinerary && <ItineraryDisplay data={itinerary} />}
+    </section>
+  );
+}
+
+function LoadingDots() {
+  return (
+    <span style={{ display: "flex", gap: 4, alignItems: "center" }}>
+      {[0, 1, 2].map(i => (
+        <span key={i} style={{
+          width: 6, height: 6, borderRadius: "50%", background: "white",
+          animation: `bounce 0.8s ${i * 0.15}s ease-in-out infinite`,
+        }} />
+      ))}
+    </span>
+  );
+}
+
+function ItineraryDisplay({ data }) {
+  const [activeDay, setActiveDay] = useState(0);
+  const typeColors = { travel: "#7c3aed", stay: "#06b6d4", sight: "#f472b6", food: "#fb923c", adventure: "#22c55e", culture: "#a78bfa", nightlife: "#f43f5e", nature: "#10b981" };
+
+  return (
+    <div style={{ marginTop: 40, animation: "fadeInUp 0.6s ease" }}>
+      <div style={{
+        background: "linear-gradient(135deg, rgba(124,58,237,0.15), rgba(6,182,212,0.1))",
+        border: "1px solid rgba(124,58,237,0.3)", borderRadius: 24, padding: "32px",
+        backdropFilter: "blur(20px)",
+      }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 16, marginBottom: 28 }}>
+          <div>
+            <div style={{ fontSize: 12, color: "#7c3aed", fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 8 }}>✨ AI Generated Itinerary</div>
+            <h3 style={{ fontSize: 26, fontWeight: 800, color: "#fff", margin: 0 }}>{data.destination}</h3>
+            <div style={{ color: "rgba(255,255,255,0.5)", fontSize: 14, marginTop: 4 }}>3-Day Curated Experience · ~$520 total est.</div>
+          </div>
+          <div style={{ display: "flex", gap: 8 }}>
+            <ActionButton icon="heart" label="Save" />
+            <ActionButton icon="share" label="Share" />
+          </div>
+        </div>
+
+        {/* Day tabs */}
+        <div style={{ display: "flex", gap: 8, marginBottom: 24, overflowX: "auto" }}>
+          {data.days.map((d, i) => (
+            <button key={i} onClick={() => setActiveDay(i)} style={{
+              padding: "10px 20px", borderRadius: 50, whiteSpace: "nowrap",
+              border: `1.5px solid ${i === activeDay ? "#7c3aed" : "rgba(255,255,255,0.1)"}`,
+              background: i === activeDay ? "rgba(124,58,237,0.3)" : "rgba(255,255,255,0.04)",
+              color: i === activeDay ? "#c4b5fd" : "rgba(255,255,255,0.5)",
+              fontSize: 13, fontWeight: 600, cursor: "pointer", transition: "all 0.2s",
+            }}>Day {d.day}</button>
+          ))}
+        </div>
+
+        {/* Active day */}
+        <div>
+          <h4 style={{ fontSize: 18, fontWeight: 700, color: "#fff", marginBottom: 16 }}>
+            Day {data.days[activeDay].day}: {data.days[activeDay].title}
+          </h4>
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            {data.days[activeDay].activities.map((act, i) => (
+              <div key={i} style={{
+                display: "flex", alignItems: "center", gap: 16, padding: "16px 20px",
+                background: "rgba(255,255,255,0.04)", borderRadius: 14,
+                border: "1px solid rgba(255,255,255,0.06)", transition: "all 0.2s",
+              }}
+                onMouseEnter={e => e.currentTarget.style.background = "rgba(255,255,255,0.07)"}
+                onMouseLeave={e => e.currentTarget.style.background = "rgba(255,255,255,0.04)"}
+              >
+                <div style={{ fontSize: 12, color: "rgba(255,255,255,0.35)", minWidth: 45, fontFamily: "monospace" }}>{act.time}</div>
+                <div style={{
+                  width: 36, height: 36, borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center",
+                  background: `${typeColors[act.type] || "#7c3aed"}20`,
+                }}>
+                  <Icon name={act.icon} size={16} style={{ color: typeColors[act.type] || "#7c3aed" }} />
+                </div>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontWeight: 600, color: "#fff", fontSize: 14 }}>{act.name}</div>
+                  <div style={{ fontSize: 12, color: "rgba(255,255,255,0.4)", marginTop: 2, textTransform: "capitalize" }}>{act.type}</div>
+                </div>
+                <div style={{
+                  fontSize: 13, fontWeight: 700, color: typeColors[act.type] || "#7c3aed",
+                  background: `${typeColors[act.type] || "#7c3aed"}15`, padding: "4px 10px", borderRadius: 50,
+                }}>{act.cost}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Weather snippet */}
+        <div style={{
+          marginTop: 20, padding: "14px 20px", borderRadius: 14,
+          background: "rgba(6,182,212,0.08)", border: "1px solid rgba(6,182,212,0.2)",
+          display: "flex", alignItems: "center", gap: 12,
+        }}>
+          <span style={{ fontSize: 24 }}>🌤️</span>
+          <div>
+            <div style={{ fontSize: 13, fontWeight: 600, color: "#67e8f9" }}>Expected Weather</div>
+            <div style={{ fontSize: 12, color: "rgba(255,255,255,0.5)" }}>28°C, mostly sunny with light tropical showers in the evening</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ActionButton({ icon, label }) {
+  return (
+    <button style={{
+      display: "flex", alignItems: "center", gap: 6, padding: "9px 16px", borderRadius: 50,
+      background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)",
+      color: "rgba(255,255,255,0.7)", fontSize: 13, fontWeight: 600, cursor: "pointer",
+      transition: "all 0.2s",
+    }}
+      onMouseEnter={e => { e.currentTarget.style.background = "rgba(255,255,255,0.12)"; e.currentTarget.style.color = "#fff"; }}
+      onMouseLeave={e => { e.currentTarget.style.background = "rgba(255,255,255,0.06)"; e.currentTarget.style.color = "rgba(255,255,255,0.7)"; }}
+    >
+      <Icon name={icon} size={14} /> {label}
+    </button>
+  );
+}
+
+function FormField({ label, placeholder, value, onChange, type = "text", options }) {
+  const inputStyle = {
+    width: "100%", padding: "12px 16px", borderRadius: 12, fontSize: 14,
+    background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)",
+    color: "#fff", outline: "none", transition: "all 0.2s", boxSizing: "border-box",
+    fontFamily: "inherit",
+  };
+  return (
+    <div>
+      <label style={fieldLabel}>{label}</label>
+      {type === "select" ? (
+        <select value={value} onChange={e => onChange(e.target.value)} style={{ ...inputStyle, cursor: "pointer" }}>
+          <option value="" style={{ background: "#0d0d1a" }}>Select...</option>
+          {options.map(o => <option key={o} value={o} style={{ background: "#0d0d1a" }}>{o}</option>)}
+        </select>
+      ) : (
+        <input type={type} placeholder={placeholder} value={value} onChange={e => onChange(e.target.value)} style={inputStyle}
+          onFocus={e => e.target.style.borderColor = "#7c3aed"}
+          onBlur={e => e.target.style.borderColor = "rgba(255,255,255,0.1)"}
+        />
+      )}
+    </div>
+  );
+}
+
+function DestinationsSection() {
+  const tagColors = { "Romantic": "#f472b6", "Adventure": "#22c55e", "Cultural": "#f59e0b", "City": "#7c3aed", "Nature": "#10b981", "Budget Friendly": "#06b6d4", "Scenic": "#fb923c", "Luxury": "#a78bfa" };
+
+  return (
+    <section id="destinations" style={{ padding: "100px 24px" }}>
+      <div style={{ maxWidth: 1200, margin: "0 auto" }}>
+        <SectionLabel>Explore</SectionLabel>
+        <h2 style={sectionHeading}>Trending <GradientText>Destinations</GradientText></h2>
+        <p style={sectionSub}>Hand-picked by our AI, loved by travelers. Updated weekly.</p>
+
+        <div style={{
+          display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(340px, 1fr))",
+          gap: 24, marginTop: 48,
+        }}>
+          {DESTINATIONS.map((dest, i) => (
+            <DestCard key={i} dest={dest} tagColors={tagColors} />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function DestCard({ dest, tagColors }) {
+  const [hovered, setHovered] = useState(false);
+  return (
+    <div
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      style={{
+        borderRadius: 20, overflow: "hidden", position: "relative",
+        cursor: "pointer", transition: "transform 0.4s cubic-bezier(0.16,1,0.3,1)",
+        transform: hovered ? "translateY(-8px) scale(1.01)" : "translateY(0) scale(1)",
+        boxShadow: hovered ? "0 30px 60px rgba(0,0,0,0.5)" : "0 8px 24px rgba(0,0,0,0.3)",
+        border: "1px solid rgba(255,255,255,0.08)",
+      }}>
+      <div style={{ height: 240, overflow: "hidden" }}>
+        <img src={dest.img} alt={dest.name} style={{
+          width: "100%", height: "100%", objectFit: "cover",
+          transition: "transform 0.6s ease",
+          transform: hovered ? "scale(1.08)" : "scale(1)",
+        }} />
+        <div style={{
+          position: "absolute", inset: 0,
+          background: "linear-gradient(to bottom, rgba(0,0,0,0.1) 0%, rgba(0,0,0,0.7) 100%)",
+        }} />
+      </div>
+
+      <div style={{
+        position: "absolute", bottom: 0, left: 0, right: 0, padding: "20px 22px",
+        background: "linear-gradient(to bottom, transparent, rgba(5,5,20,0.95))",
+      }}>
+        <div style={{ display: "flex", gap: 8, marginBottom: 10, flexWrap: "wrap" }}>
+          {dest.tags.map(tag => (
+            <span key={tag} style={{
+              fontSize: 11, fontWeight: 700, padding: "4px 10px", borderRadius: 50,
+              background: `${tagColors[tag] || "#7c3aed"}25`,
+              color: tagColors[tag] || "#7c3aed",
+              border: `1px solid ${tagColors[tag] || "#7c3aed"}40`,
+            }}>{tag}</span>
+          ))}
+        </div>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
+          <div>
+            <div style={{ fontSize: 20, fontWeight: 800, color: "#fff" }}>{dest.vibe} {dest.name}</div>
+            <div style={{ fontSize: 13, color: "rgba(255,255,255,0.5)", marginTop: 2 }}>{dest.country}</div>
+          </div>
+          <div style={{ textAlign: "right" }}>
+            <div style={{ fontSize: 13, fontWeight: 700, color: "#7c3aed" }}>{dest.budget}</div>
+            <div style={{ fontSize: 11, color: "rgba(255,255,255,0.4)", marginTop: 2 }}>{dest.season}</div>
+          </div>
+        </div>
+      </div>
+
+      {/* Hover overlay */}
+      <div style={{
+        position: "absolute", top: 16, right: 16,
+        opacity: hovered ? 1 : 0, transition: "opacity 0.3s",
+        display: "flex", gap: 8,
+      }}>
+        <div style={{
+          width: 36, height: 36, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center",
+          background: "rgba(255,255,255,0.15)", backdropFilter: "blur(10px)",
+        }}>
+          <Icon name="heart" size={14} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SocialSection() {
+  return (
+    <section style={{ padding: "100px 24px" }}>
+      <div style={{ maxWidth: 1100, margin: "0 auto" }}>
+        <SectionLabel>Community</SectionLabel>
+        <h2 style={sectionHeading}>Plan Together, <GradientText>Explore More</GradientText></h2>
+        <p style={sectionSub}>Trecknest isn't just a planner — it's your travel crew.</p>
+
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 20, marginTop: 48 }}>
+          {[
+            { icon: "heart", title: "Save Trips", desc: "Build your travel wishlist. Save any destination or itinerary to your personal collection.", color: "#f472b6" },
+            { icon: "share", title: "Share Itineraries", desc: "One link to share your entire trip plan. Let the world see how you travel.", color: "#7c3aed" },
+            { icon: "users", title: "Collab Planning", desc: "Invite your squad. Everyone can add activities, vote on stays, and plan together in real-time.", color: "#06b6d4" },
+            { icon: "camera", title: "Mood Boards", desc: "Curate visual travel inspiration from destinations, hotels, activities, and aesthetics you love.", color: "#fb923c" },
+          ].map(card => (
+            <GlassCard key={card.title} card={card} />
+          ))}
+        </div>
+
+        {/* Moodboard visual */}
+        <div style={{
+          marginTop: 48, borderRadius: 24, overflow: "hidden",
+          border: "1px solid rgba(255,255,255,0.08)",
+          background: "rgba(255,255,255,0.02)",
+          padding: 24,
+        }}>
+          <div style={{ fontSize: 14, color: "rgba(255,255,255,0.5)", marginBottom: 16, fontWeight: 600 }}>✨ Sample Mood Board — "Tropical Escape"</div>
+          <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr", gap: 12, height: 220 }}>
+            <img src="https://images.unsplash.com/photo-1537996194471-e657df975ab4?w=600&q=80" alt="" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: 14 }} />
+            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              <img src="https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?w=300&q=80" alt="" style={{ width: "100%", flex: 1, objectFit: "cover", borderRadius: 14 }} />
+              <img src="https://images.unsplash.com/photo-1552733407-5d5c46c3bb3b?w=300&q=80" alt="" style={{ width: "100%", flex: 1, objectFit: "cover", borderRadius: 14 }} />
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              <img src="https://images.unsplash.com/photo-1596178060671-7a80dc8059ea?w=300&q=80" alt="" style={{ width: "100%", flex: 1, objectFit: "cover", borderRadius: 14 }} />
+              <div style={{
+                flex: 1, borderRadius: 14, background: "linear-gradient(135deg, #7c3aed20, #06b6d420)",
+                border: "1px solid rgba(124,58,237,0.3)", display: "flex", alignItems: "center",
+                justifyContent: "center", flexDirection: "column", gap: 8,
+              }}>
+                <Icon name="camera" size={20} />
+                <span style={{ fontSize: 12, color: "rgba(255,255,255,0.5)" }}>+ Add photo</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function GlassCard({ card }) {
+  const [hovered, setHovered] = useState(false);
+  return (
+    <div
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      style={{
+        padding: "28px", borderRadius: 20, transition: "all 0.3s",
+        background: hovered ? "rgba(255,255,255,0.07)" : "rgba(255,255,255,0.03)",
+        border: `1px solid ${hovered ? card.color + "40" : "rgba(255,255,255,0.08)"}`,
+        transform: hovered ? "translateY(-4px)" : "none",
+        backdropFilter: "blur(20px)",
+      }}>
+      <div style={{
+        width: 48, height: 48, borderRadius: 14, display: "flex", alignItems: "center", justifyContent: "center",
+        background: `${card.color}20`, marginBottom: 16,
+        border: `1px solid ${card.color}30`,
+      }}>
+        <Icon name={card.icon} size={20} style={{ color: card.color }} />
+      </div>
+      <h3 style={{ fontSize: 18, fontWeight: 700, color: "#fff", marginBottom: 8 }}>{card.title}</h3>
+      <p style={{ fontSize: 14, color: "rgba(255,255,255,0.5)", lineHeight: 1.7, margin: 0 }}>{card.desc}</p>
+    </div>
+  );
+}
+
+function TestimonialsSection() {
+  return (
+    <section style={{ padding: "100px 24px", overflow: "hidden" }}>
+      <div style={{ maxWidth: 1100, margin: "0 auto" }}>
+        <SectionLabel>Loved by travelers</SectionLabel>
+        <h2 style={sectionHeading}>Real Trips. <GradientText>Real Stories.</GradientText></h2>
+
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 20, marginTop: 48 }}>
+          {TESTIMONIALS.map((t, i) => (
+            <TestimonialCard key={i} t={t} />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function TestimonialCard({ t }) {
+  return (
+    <div style={{
+      padding: "28px", borderRadius: 20,
+      background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)",
+      transition: "all 0.3s", backdropFilter: "blur(20px)",
+    }}
+      onMouseEnter={e => { e.currentTarget.style.borderColor = "rgba(124,58,237,0.3)"; e.currentTarget.style.background = "rgba(124,58,237,0.06)"; }}
+      onMouseLeave={e => { e.currentTarget.style.borderColor = "rgba(255,255,255,0.07)"; e.currentTarget.style.background = "rgba(255,255,255,0.03)"; }}
+    >
+      <div style={{ display: "flex", gap: 4, marginBottom: 16 }}>
+        {Array(t.stars).fill(0).map((_, i) => (
+          <Icon key={i} name="star" size={14} style={{ fill: "#f59e0b", color: "#f59e0b" }} />
+        ))}
+      </div>
+      <p style={{ fontSize: 14, color: "rgba(255,255,255,0.75)", lineHeight: 1.7, marginBottom: 20 }}>"{t.text}"</p>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <img src={t.avatar} alt={t.name} style={{ width: 40, height: 40, borderRadius: "50%", objectFit: "cover", border: "2px solid rgba(124,58,237,0.4)" }} />
+          <div>
+            <div style={{ fontWeight: 700, fontSize: 14, color: "#fff" }}>{t.name}</div>
+            <div style={{ fontSize: 12, color: "rgba(255,255,255,0.35)" }}>{t.handle}</div>
+          </div>
+        </div>
+        <div style={{ fontSize: 11, color: "#7c3aed", fontWeight: 600, background: "rgba(124,58,237,0.1)", padding: "4px 10px", borderRadius: 50 }}>{t.trip}</div>
+      </div>
+    </div>
+  );
+}
+
+function PricingSection() {
+  const [annual, setAnnual] = useState(false);
+  return (
+    <section id="pricing" style={{ padding: "100px 24px" }}>
+      <div style={{ maxWidth: 1100, margin: "0 auto", textAlign: "center" }}>
+        <SectionLabel>Pricing</SectionLabel>
+        <h2 style={{ ...sectionHeading, textAlign: "center" }}>Travel Smarter, <GradientText>Pay Less</GradientText></h2>
+        <p style={{ ...sectionSub, textAlign: "center" }}>Start free. Upgrade when you're ready to go deeper.</p>
+
+        <div style={{ display: "flex", alignItems: "center", gap: 12, justifyContent: "center", margin: "32px 0" }}>
+          <span style={{ fontSize: 14, color: annual ? "rgba(255,255,255,0.4)" : "#fff", fontWeight: 600 }}>Monthly</span>
+          <div onClick={() => setAnnual(!annual)} style={{
+            width: 48, height: 26, borderRadius: 50, cursor: "pointer",
+            background: annual ? "linear-gradient(135deg, #7c3aed, #06b6d4)" : "rgba(255,255,255,0.1)",
+            position: "relative", transition: "all 0.3s",
+          }}>
+            <div style={{
+              position: "absolute", top: 3, left: annual ? 26 : 3, width: 20, height: 20,
+              borderRadius: "50%", background: "#fff", transition: "all 0.3s",
+            }} />
+          </div>
+          <span style={{ fontSize: 14, color: annual ? "#fff" : "rgba(255,255,255,0.4)", fontWeight: 600 }}>Annual <span style={{ color: "#22c55e", fontSize: 12 }}>-20%</span></span>
+        </div>
+
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 20, textAlign: "left" }}>
+          {PLANS.map((plan, i) => (
+            <PricingCard key={plan.name} plan={plan} annual={annual} highlighted={i === 1} />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function PricingCard({ plan, annual, highlighted }) {
+  const price = plan.price === "Free" ? "Free" : `$${annual ? Math.round(parseInt(plan.price.replace("$", "")) * 0.8) : plan.price.replace("$", "")}`;
+
+  return (
+    <div style={{
+      padding: "32px", borderRadius: 24, position: "relative",
+      border: highlighted ? "1.5px solid rgba(124,58,237,0.5)" : "1px solid rgba(255,255,255,0.08)",
+      background: highlighted
+        ? "linear-gradient(135deg, rgba(124,58,237,0.15), rgba(6,182,212,0.08))"
+        : "rgba(255,255,255,0.03)",
+      backdropFilter: "blur(20px)",
+      transform: highlighted ? "scale(1.03)" : "scale(1)",
+      boxShadow: highlighted ? "0 0 60px rgba(124,58,237,0.2)" : "none",
+    }}>
+      {plan.badge && (
+        <div style={{
+          position: "absolute", top: -12, left: "50%", transform: "translateX(-50%)",
+          padding: "5px 18px", borderRadius: 50, fontSize: 11, fontWeight: 800,
+          background: "linear-gradient(135deg, #7c3aed, #06b6d4)",
+          color: "#fff", letterSpacing: "0.05em", whiteSpace: "nowrap",
+        }}>{plan.badge}</div>
+      )}
+      <div style={{ fontSize: 16, fontWeight: 700, color: "#fff", marginBottom: 8 }}>{plan.name}</div>
+      <div style={{ fontSize: 42, fontWeight: 900, color: "#fff", lineHeight: 1 }}>
+        {price}<span style={{ fontSize: 16, color: "rgba(255,255,255,0.4)", fontWeight: 400 }}>{plan.period || ""}</span>
+      </div>
+      <div style={{ fontSize: 13, color: "rgba(255,255,255,0.4)", margin: "8px 0 24px" }}>{plan.desc}</div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 12, marginBottom: 28 }}>
+        {plan.features.map(f => (
+          <div key={f} style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14, color: "rgba(255,255,255,0.75)" }}>
+            <div style={{ width: 18, height: 18, borderRadius: "50%", background: highlighted ? "rgba(124,58,237,0.3)" : "rgba(255,255,255,0.08)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+              <Icon name="check" size={10} />
+            </div>
+            {f}
+          </div>
+        ))}
+      </div>
+      <button style={{
+        width: "100%", padding: "14px", borderRadius: 14, fontSize: 14, fontWeight: 700,
+        cursor: "pointer", transition: "all 0.2s",
+        background: highlighted ? "linear-gradient(135deg, #7c3aed, #06b6d4)" : "rgba(255,255,255,0.07)",
+        color: "#fff", border: highlighted ? "none" : "1px solid rgba(255,255,255,0.1)",
+      }}
+        onMouseEnter={e => { e.target.style.opacity = "0.85"; e.target.style.transform = "translateY(-1px)"; }}
+        onMouseLeave={e => { e.target.style.opacity = "1"; e.target.style.transform = "translateY(0)"; }}
+      >{plan.price === "Free" ? "Get Started Free" : "Start Exploring"}</button>
+    </div>
+  );
+}
+
+function FAQSection() {
+  const [open, setOpen] = useState(null);
+  return (
+    <section style={{ padding: "80px 24px" }}>
+      <div style={{ maxWidth: 720, margin: "0 auto" }}>
+        <SectionLabel>FAQ</SectionLabel>
+        <h2 style={{ ...sectionHeading, fontSize: "clamp(28px,4vw,48px)" }}>Got <GradientText>Questions?</GradientText></h2>
+        <div style={{ marginTop: 40, display: "flex", flexDirection: "column", gap: 12 }}>
+          {FAQS.map((faq, i) => (
+            <div key={i} style={{
+              borderRadius: 16, overflow: "hidden",
+              border: `1px solid ${open === i ? "rgba(124,58,237,0.4)" : "rgba(255,255,255,0.08)"}`,
+              background: open === i ? "rgba(124,58,237,0.06)" : "rgba(255,255,255,0.03)",
+              transition: "all 0.3s",
+            }}>
+              <button onClick={() => setOpen(open === i ? null : i)} style={{
+                width: "100%", padding: "20px 24px", display: "flex", justifyContent: "space-between",
+                alignItems: "center", background: "none", border: "none", cursor: "pointer",
+                color: "#fff", fontSize: 15, fontWeight: 600, textAlign: "left", gap: 16,
+              }}>
+                {faq.q}
+                <div style={{
+                  width: 24, height: 24, flexShrink: 0, borderRadius: "50%",
+                  background: "rgba(255,255,255,0.08)", display: "flex", alignItems: "center", justifyContent: "center",
+                  transform: open === i ? "rotate(45deg)" : "none", transition: "transform 0.3s",
+                }}>+</div>
+              </button>
+              {open === i && (
+                <div style={{ padding: "0 24px 20px", fontSize: 14, color: "rgba(255,255,255,0.55)", lineHeight: 1.8 }}>
+                  {faq.a}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function NewsletterSection() {
+  const [email, setEmail] = useState("");
+  const [submitted, setSubmitted] = useState(false);
+  return (
+    <section style={{ padding: "80px 24px" }}>
+      <div style={{
+        maxWidth: 700, margin: "0 auto", textAlign: "center", padding: "60px 40px",
+        borderRadius: 28,
+        background: "linear-gradient(135deg, rgba(124,58,237,0.2), rgba(6,182,212,0.15))",
+        border: "1px solid rgba(124,58,237,0.3)",
+        backdropFilter: "blur(20px)",
+        boxShadow: "0 0 80px rgba(124,58,237,0.15)",
+      }}>
+        <div style={{ fontSize: 40, marginBottom: 16 }}>✈️</div>
+        <h2 style={{ fontSize: "clamp(24px,4vw,40px)", fontWeight: 800, color: "#fff", marginBottom: 12 }}>
+          Stay in the <GradientText>Loop</GradientText>
+        </h2>
+        <p style={{ color: "rgba(255,255,255,0.5)", fontSize: 15, marginBottom: 32 }}>
+          Get destination inspo, travel hacks, and early feature drops — straight to your inbox.
+        </p>
+        {submitted ? (
+          <div style={{ padding: "16px 32px", borderRadius: 50, background: "rgba(34,197,94,0.15)", border: "1px solid rgba(34,197,94,0.4)", color: "#4ade80", fontWeight: 600 }}>
+            🎉 You're on the list! Welcome to the crew.
+          </div>
+        ) : (
+          <div style={{ display: "flex", gap: 12, maxWidth: 460, margin: "0 auto", flexWrap: "wrap" }}>
+            <input
+              value={email} onChange={e => setEmail(e.target.value)}
+              placeholder="your@email.com" type="email"
+              style={{
+                flex: 1, minWidth: 200, padding: "14px 20px", borderRadius: 50, border: "1px solid rgba(255,255,255,0.15)",
+                background: "rgba(255,255,255,0.08)", color: "#fff", fontSize: 14, outline: "none", fontFamily: "inherit",
+              }}
+            />
+            <button onClick={() => email && setSubmitted(true)} style={{
+              padding: "14px 28px", borderRadius: 50, border: "none",
+              background: "linear-gradient(135deg, #7c3aed, #06b6d4)",
+              color: "#fff", fontSize: 14, fontWeight: 700, cursor: "pointer", fontFamily: "inherit",
+            }}>Subscribe</button>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function Footer() {
+  return (
+    <footer style={{
+      padding: "60px 24px 40px", borderTop: "1px solid rgba(255,255,255,0.06)",
+      background: "rgba(0,0,0,0.3)",
+    }}>
+      <div style={{ maxWidth: 1100, margin: "0 auto" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr 1fr", gap: 40, marginBottom: 48, flexWrap: "wrap" }}>
+          <div>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
+              <div style={{ width: 32, height: 32, borderRadius: 9, background: "linear-gradient(135deg, #7c3aed, #06b6d4)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <Icon name="compass" size={16} />
+              </div>
+              <span style={{ fontSize: 18, fontWeight: 800, color: "#fff" }}>Trecknest</span>
+            </div>
+            <p style={{ fontSize: 14, color: "rgba(255,255,255,0.4)", lineHeight: 1.8, maxWidth: 260 }}>
+              AI-powered travel planning for the next generation of explorers. Plan smarter. Travel better.
+            </p>
+          </div>
+          {[
+            { title: "Product", links: ["How it Works", "Destinations", "Pricing", "Mobile App"] },
+            { title: "Company", links: ["About", "Blog", "Careers", "Press"] },
+            { title: "Legal", links: ["Privacy", "Terms", "Cookies", "Contact"] },
+          ].map(col => (
+            <div key={col.title}>
+              <div style={{ fontSize: 13, fontWeight: 700, color: "#fff", marginBottom: 16, textTransform: "uppercase", letterSpacing: "0.08em" }}>{col.title}</div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                {col.links.map(link => (
+                  <a key={link} href="#" style={{ fontSize: 14, color: "rgba(255,255,255,0.4)", textDecoration: "none", transition: "color 0.2s" }}
+                    onMouseEnter={e => e.target.style.color = "#fff"}
+                    onMouseLeave={e => e.target.style.color = "rgba(255,255,255,0.4)"}
+                  >{link}</a>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+        <div style={{ borderTop: "1px solid rgba(255,255,255,0.06)", paddingTop: 24, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 16 }}>
+          <div style={{ fontSize: 13, color: "rgba(255,255,255,0.3)" }}>© 2025 Trecknest. All rights reserved.</div>
+          <div style={{ fontSize: 13, color: "rgba(255,255,255,0.3)" }}>Made with ❤️ for wanderers everywhere</div>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+// ─── UTILITY COMPONENTS ───────────────────────────────────────────────────────
+function SectionLabel({ children }) {
+  return (
+    <div style={{
+      display: "inline-flex", alignItems: "center", gap: 8, marginBottom: 16,
+      padding: "6px 16px", borderRadius: 50,
+      background: "rgba(124,58,237,0.12)", border: "1px solid rgba(124,58,237,0.3)",
+    }}>
+      <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#7c3aed", display: "inline-block" }} />
+      <span style={{ fontSize: 12, fontWeight: 700, color: "#c4b5fd", letterSpacing: "0.08em", textTransform: "uppercase" }}>{children}</span>
+    </div>
+  );
+}
+
+function GradientText({ children }) {
+  return (
+    <span style={{
+      background: "linear-gradient(135deg, #7c3aed, #06b6d4, #f472b6)",
+      WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text",
+    }}>{children}</span>
+  );
+}
+
+// ─── STYLES ───────────────────────────────────────────────────────────────────
+const sectionHeading = {
+  fontSize: "clamp(32px,5vw,60px)", fontWeight: 800, color: "#fff",
+  letterSpacing: "-1.5px", marginBottom: 16, lineHeight: 1.1,
+  fontFamily: "'Syne', sans-serif",
+};
+const sectionSub = {
+  fontSize: 17, color: "rgba(255,255,255,0.45)", maxWidth: 560,
+  lineHeight: 1.7, marginBottom: 0, fontFamily: "'DM Sans', sans-serif",
+};
+const fieldLabel = {
+  display: "block", fontSize: 13, fontWeight: 700, color: "rgba(255,255,255,0.6)",
+  marginBottom: 8, letterSpacing: "0.02em",
+};
+const primaryBtn = {
+  padding: "13px 28px", borderRadius: 50, border: "none",
+  background: "linear-gradient(135deg, #7c3aed, #06b6d4)",
+  color: "#fff", fontSize: 14, fontWeight: 700, cursor: "pointer",
+  display: "flex", alignItems: "center", gap: 8, fontFamily: "inherit",
+  transition: "all 0.2s",
+};
+const ghostBtn = {
+  padding: "13px 28px", borderRadius: 50,
+  border: "1.5px solid rgba(255,255,255,0.15)",
+  background: "rgba(255,255,255,0.05)", color: "rgba(255,255,255,0.7)",
+  fontSize: 14, fontWeight: 600, cursor: "pointer", fontFamily: "inherit",
+  transition: "all 0.2s",
+};
+
+// ─── MAIN APP ─────────────────────────────────────────────────────────────────
+export default function App() {
+  const [scrolled, setScrolled] = useState(false);
+  const planRef = useRef(null);
+
+  useEffect(() => {
+    // Load Google Fonts
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = "https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@400;500;600&display=swap";
+    document.head.appendChild(link);
+
+    // Add global styles
+    const style = document.createElement("style");
+    style.textContent = `
+      *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+      body { background: #05050f; font-family: 'DM Sans', sans-serif; color: #fff; overflow-x: hidden; }
+      ::-webkit-scrollbar { width: 6px; } ::-webkit-scrollbar-track { background: #05050f; }
+      ::-webkit-scrollbar-thumb { background: rgba(124,58,237,0.5); border-radius: 3px; }
+      @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+      @keyframes fadeInDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+      @keyframes bounce { 0%, 80%, 100% { transform: scale(0.6); } 40% { transform: scale(1); } }
+      @keyframes float { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-10px); } }
+      select option { background: #0d0d2a; }
+      svg { color: rgba(255,255,255,0.7); }
+    `;
+    document.head.appendChild(style);
+
+    const handler = () => setScrolled(window.scrollY > 60);
+    window.addEventListener("scroll", handler);
+    return () => window.removeEventListener("scroll", handler);
+  }, []);
+
+  const scrollToPlan = () => {
+    planRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  return (
+    <div style={{ minHeight: "100vh", background: "#05050f" }}>
+      <Navbar scrolled={scrolled} />
+
+      {/* Noise texture overlay */}
+      <div style={{
+        position: "fixed", inset: 0, pointerEvents: "none", zIndex: 0, opacity: 0.025,
+        backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")`,
+        backgroundSize: "200px",
+      }} />
+
+      <HeroSection onPlanClick={scrollToPlan} />
+
+      {/* Feature strip */}
+      <div style={{ padding: "0 24px 80px", borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
+        <div style={{ maxWidth: 1100, margin: "0 auto" }}>
+          <div style={{ display: "flex", justifyContent: "center", gap: "clamp(24px,4vw,60px)", flexWrap: "wrap" }}>
+            {[["⚡", "Generated in seconds"], ["🤖", "Powered by AI"], ["🗓️", "Day-by-day plans"], ["💰", "Budget tracking"], ["👥", "Group planning"], ["📱", "Mobile-first"]].map(([emoji, label]) => (
+              <div key={label} style={{ display: "flex", alignItems: "center", gap: 8, color: "rgba(255,255,255,0.4)", fontSize: 14, fontWeight: 500 }}>
+                <span>{emoji}</span>{label}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div ref={planRef}>
+        <PlannerSection />
+      </div>
+
+      <div style={{ borderTop: "1px solid rgba(255,255,255,0.05)", borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
+        <DestinationsSection />
+      </div>
+
+      <SocialSection />
+
+      <div style={{ borderTop: "1px solid rgba(255,255,255,0.05)" }}>
+        <TestimonialsSection />
+      </div>
+
+      <div style={{ borderTop: "1px solid rgba(255,255,255,0.05)", borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
+        <PricingSection />
+      </div>
+
+      <FAQSection />
+      <NewsletterSection />
+      <Footer />
+    </div>
+  );
+}

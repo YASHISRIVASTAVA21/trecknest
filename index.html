@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TreckNest — Plan Trips That Actually Slap</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300;1,400&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --black: #0a0a0a;
+      --off-white: #f4f0e8;
+      --cream: #faf7f2;
+      --lime: #c8f04a;
+      --orange: #ff5c2b;
+      --blue: #3a5cff;
+      --muted: #8a8680;
+      --card-bg: #141414;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--black);
+      color: var(--off-white);
+      overflow-x: hidden;
+      cursor: none;
+    }
+
+    /* CUSTOM CURSOR */
+    .cursor {
+      position: fixed;
+      width: 12px; height: 12px;
+      background: var(--lime);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      transition: transform 0.15s ease, width 0.2s, height 0.2s;
+      transform: translate(-50%, -50%);
+    }
+    .cursor-ring {
+      position: fixed;
+      width: 36px; height: 36px;
+      border: 1.5px solid rgba(200, 240, 74, 0.5);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9998;
+      transition: transform 0.35s ease, width 0.2s, height 0.2s;
+      transform: translate(-50%, -50%);
+    }
+    body:has(a:hover) .cursor, body:has(button:hover) .cursor { transform: translate(-50%, -50%) scale(2); }
+
+    /* NAV */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0;
+      z-index: 100;
+      padding: 20px 48px;
+      display: flex; justify-content: space-between; align-items: center;
+      backdrop-filter: blur(16px);
+      background: rgba(10,10,10,0.6);
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .nav-logo {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 22px;
+      color: var(--lime);
+      letter-spacing: -0.5px;
+      text-decoration: none;
+    }
+    .nav-logo span { color: var(--off-white); }
+    .nav-links {
+      display: flex; gap: 32px; list-style: none;
+    }
+    .nav-links a {
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 400;
+      color: var(--muted);
+      transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--off-white); }
+    .nav-cta {
+      background: var(--lime);
+      color: var(--black);
+      border: none;
+      padding: 10px 22px;
+      border-radius: 100px;
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 500;
+      font-size: 14px;
+      cursor: none;
+      transition: transform 0.2s, background 0.2s;
+    }
+    .nav-cta:hover { transform: scale(1.04); background: #d4ff50; }
+
+    /* HERO */
+    .hero {
+      min-height: 100vh;
+      padding: 140px 48px 80px;
+      position: relative;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 48px;
+      align-items: center;
+    }
+
+    /* Noise texture overlay */
+    .hero::before {
+      content: '';
+      position: absolute; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      opacity: 0.4;
+      pointer-events: none;
+    }
+
+    /* Glow blobs */
+    .blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.18;
+      pointer-events: none;
+    }
+    .blob-1 { width: 500px; height: 500px; background: var(--lime); top: -100px; right: -100px; animation: drift 8s ease-in-out infinite alternate; }
+    .blob-2 { width: 350px; height: 350px; background: var(--orange); bottom: 50px; left: -80px; animation: drift 10s ease-in-out infinite alternate-reverse; }
+    .blob-3 { width: 250px; height: 250px; background: var(--blue); top: 40%; left: 40%; animation: drift 12s ease-in-out infinite alternate; }
+
+    @keyframes drift { from { transform: translate(0,0); } to { transform: translate(30px, 20px); } }
+
+    .hero-left { position: relative; z-index: 2; }
+
+    .hero-tag {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(200, 240, 74, 0.1);
+      border: 1px solid rgba(200, 240, 74, 0.25);
+      color: var(--lime);
+      padding: 6px 14px;
+      border-radius: 100px;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      margin-bottom: 28px;
+      animation: fadeUp 0.8s ease both;
+    }
+    .hero-tag::before { content: '✦'; font-size: 10px; }
+
+    h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(48px, 6vw, 80px);
+      font-weight: 800;
+      line-height: 1.0;
+      letter-spacing: -2px;
+      margin-bottom: 24px;
+      animation: fadeUp 0.8s 0.15s ease both;
+    }
+    h1 .highlight {
+      color: transparent;
+      -webkit-text-stroke: 1.5px var(--lime);
+      display: inline-block;
+    }
+    h1 .solid { color: var(--off-white); }
+    h1 .orange { color: var(--orange); }
+
+    .hero-sub {
+      font-size: 17px;
+      color: var(--muted);
+      line-height: 1.65;
+      max-width: 420px;
+      margin-bottom: 40px;
+      font-weight: 300;
+      animation: fadeUp 0.8s 0.3s ease both;
+    }
+
+    .hero-actions {
+      display: flex; align-items: center; gap: 16px;
+      animation: fadeUp 0.8s 0.45s ease both;
+    }
+    .btn-primary {
+      background: var(--lime);
+      color: var(--black);
+      border: none;
+      padding: 15px 30px;
+      border-radius: 100px;
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 600;
+      font-size: 15px;
+      cursor: none;
+      display: flex; align-items: center; gap: 8px;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 40px rgba(200,240,74,0.3); }
+    .btn-primary .arrow { display: inline-block; transition: transform 0.2s; }
+    .btn-primary:hover .arrow { transform: translateX(4px); }
+
+    .btn-ghost {
+      color: var(--off-white);
+      font-size: 14px;
+      text-decoration: none;
+      display: flex; align-items: center; gap: 6px;
+      opacity: 0.7;
+      transition: opacity 0.2s;
+    }
+    .btn-ghost:hover { opacity: 1; }
+
+    .hero-stats {
+      display: flex; gap: 32px; margin-top: 56px;
+      animation: fadeUp 0.8s 0.6s ease both;
+    }
+    .stat-num {
+      font-family: 'Syne', sans-serif;
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--off-white);
+    }
+    .stat-label { font-size: 12px; color: var(--muted); margin-top: 2px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+    /* HERO RIGHT — floating cards */
+    .hero-right {
+      position: relative; z-index: 2;
+      height: 520px;
+      animation: fadeUp 0.8s 0.3s ease both;
+    }
+
+    .floating-card {
+      position: absolute;
+      background: var(--card-bg);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 24px 80px rgba(0,0,0,0.6);
+    }
+
+    .card-main {
+      width: 280px; right: 20px; top: 0;
+      animation: float 6s ease-in-out infinite;
+    }
+    .card-main img {
+      width: 100%; height: 200px; object-fit: cover; display: block;
+    }
+    .card-main-body { padding: 16px; }
+    .card-dest { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 18px; }
+    .card-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .card-price-row { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; }
+    .card-price { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; color: var(--lime); }
+    .card-nights { font-size: 11px; color: var(--muted); }
+    .card-tag { background: rgba(200,240,74,0.12); color: var(--lime); border-radius: 6px; padding: 3px 8px; font-size: 11px; font-weight: 600; }
+
+    .card-small-1 {
+      width: 180px; left: 0; top: 80px;
+      padding: 14px;
+      animation: float 7s 1s ease-in-out infinite;
+    }
+    .card-small-1 .emoji { font-size: 28px; margin-bottom: 8px; }
+    .card-small-1 .s-title { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; }
+    .card-small-1 .s-sub { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+    .card-small-2 {
+      width: 210px; left: 60px; bottom: 0;
+      padding: 14px;
+      animation: float 5.5s 0.5s ease-in-out infinite;
+    }
+    .card-small-2 .avatars { display: flex; margin-bottom: 10px; }
+    .avatar { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--card-bg); margin-left: -8px; font-size: 14px; display: flex; align-items: center; justify-content: center; background: var(--black); }
+    .avatar:first-child { margin-left: 0; }
+    .card-small-2 .going-text { font-size: 12px; color: var(--muted); }
+    .card-small-2 .going-text strong { color: var(--off-white); }
+    .progress-bar { height: 4px; background: rgba(255,255,255,0.08); border-radius: 100px; margin-top: 10px; overflow: hidden; }
+    .progress-fill { height: 100%; width: 70%; background: linear-gradient(90deg, var(--lime), var(--orange)); border-radius: 100px; }
+
+    .card-badge {
+      position: absolute; right: 0; bottom: 100px;
+      width: 80px; height: 80px;
+      background: var(--orange);
+      border-radius: 50%;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-family: 'Syne', sans-serif;
+      font-size: 11px;
+      font-weight: 800;
+      text-align: center;
+      line-height: 1.2;
+      animation: spin 12s linear infinite;
+      box-shadow: 0 8px 30px rgba(255,92,43,0.4);
+    }
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .card-badge span { font-size: 18px; display: block; }
+
+    @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* TICKER */
+    .ticker-wrap {
+      overflow: hidden;
+      border-top: 1px solid rgba(255,255,255,0.06);
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      background: rgba(255,255,255,0.02);
+      padding: 14px 0;
+    }
+    .ticker {
+      display: flex;
+      gap: 48px;
+      animation: ticker 18s linear infinite;
+      width: max-content;
+    }
+    .ticker-item {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 13px; color: var(--muted);
+      white-space: nowrap;
+      text-transform: uppercase; letter-spacing: 1px;
+    }
+    .ticker-dot { width: 5px; height: 5px; background: var(--lime); border-radius: 50%; }
+    @keyframes ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+    /* DESTINATIONS */
+    .section { padding: 100px 48px; }
+    .section-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 48px; }
+    .section-tag {
+      font-size: 11px; text-transform: uppercase; letter-spacing: 2px;
+      color: var(--lime); font-weight: 600; margin-bottom: 10px;
+    }
+    .section-title {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(30px, 4vw, 48px);
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -1px;
+    }
+    .section-link {
+      color: var(--muted); font-size: 13px; text-decoration: none;
+      display: flex; align-items: center; gap: 4px;
+      transition: color 0.2s;
+    }
+    .section-link:hover { color: var(--off-white); }
+
+    .dest-grid {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr 1fr;
+      grid-template-rows: 280px 280px;
+      gap: 16px;
+    }
+    .dest-card {
+      position: relative; border-radius: 20px; overflow: hidden;
+      cursor: none;
+      group: true;
+    }
+    .dest-card:first-child { grid-row: 1 / 3; }
+
+    .dest-card img {
+      width: 100%; height: 100%; object-fit: cover;
+      transition: transform 0.5s ease;
+      filter: brightness(0.7);
+    }
+    .dest-card:hover img { transform: scale(1.06); filter: brightness(0.5); }
+
+    .dest-overlay {
+      position: absolute; inset: 0;
+      background: linear-gradient(to top, rgba(0,0,0,0.85) 0%, transparent 60%);
+      display: flex; flex-direction: column; justify-content: flex-end;
+      padding: 24px;
+      transition: all 0.3s;
+    }
+    .dest-country {
+      font-size: 11px; text-transform: uppercase; letter-spacing: 2px;
+      color: rgba(255,255,255,0.6); margin-bottom: 6px;
+    }
+    .dest-name {
+      font-family: 'Syne', sans-serif;
+      font-size: 22px; font-weight: 800;
+    }
+    .dest-info {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 12px;
+    }
+    .dest-price { font-size: 14px; color: var(--lime); font-weight: 600; }
+    .dest-btn {
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.2);
+      backdrop-filter: blur(8px);
+      color: white; border-radius: 100px;
+      padding: 6px 14px; font-size: 12px;
+      opacity: 0; transform: translateY(6px);
+      transition: all 0.3s;
+      cursor: none;
+    }
+    .dest-card:hover .dest-btn { opacity: 1; transform: translateY(0); }
+    .dest-vibes { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+    .vibe-chip {
+      background: rgba(255,255,255,0.1);
+      border-radius: 100px; padding: 3px 10px; font-size: 11px;
+      backdrop-filter: blur(4px);
+    }
+
+    /* HOW IT WORKS */
+    .how-section {
+      padding: 100px 48px;
+      background: rgba(255,255,255,0.02);
+      border-top: 1px solid rgba(255,255,255,0.05);
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+    .steps-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; margin-top: 64px; }
+    .step {
+      position: relative;
+      padding: 32px;
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 20px;
+      background: var(--card-bg);
+      transition: border-color 0.3s, transform 0.3s;
+    }
+    .step:hover { border-color: rgba(200,240,74,0.25); transform: translateY(-4px); }
+    .step-num {
+      font-family: 'Syne', sans-serif;
+      font-size: 64px; font-weight: 800;
+      color: rgba(255,255,255,0.05);
+      line-height: 1;
+      margin-bottom: 16px;
+    }
+    .step-icon {
+      width: 44px; height: 44px;
+      background: rgba(200,240,74,0.1);
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; margin-bottom: 20px;
+    }
+    .step-title { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 700; margin-bottom: 10px; }
+    .step-desc { font-size: 14px; color: var(--muted); line-height: 1.65; }
+
+    /* VIBE CHECK */
+    .vibes-section { padding: 100px 48px; }
+    .vibes-scroll {
+      display: flex; gap: 16px;
+      overflow-x: auto; padding-bottom: 16px;
+      scrollbar-width: none;
+      margin-top: 48px;
+    }
+    .vibes-scroll::-webkit-scrollbar { display: none; }
+    .vibe-card {
+      flex: 0 0 220px;
+      border-radius: 20px;
+      padding: 28px 20px;
+      border: 1px solid rgba(255,255,255,0.07);
+      background: var(--card-bg);
+      transition: all 0.3s;
+      cursor: none;
+    }
+    .vibe-card:hover { border-color: rgba(200,240,74,0.3); transform: translateY(-4px); }
+    .vibe-card .vibe-emoji { font-size: 32px; margin-bottom: 14px; }
+    .vibe-card .vibe-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 16px; margin-bottom: 6px; }
+    .vibe-card .vibe-count { font-size: 12px; color: var(--muted); }
+    .vibe-card.active { background: var(--lime); border-color: var(--lime); }
+    .vibe-card.active .vibe-title, .vibe-card.active .vibe-count { color: var(--black); }
+
+    /* CTA BANNER */
+    .cta-section {
+      padding: 80px 48px;
+      margin: 0 48px 80px;
+      background: linear-gradient(135deg, #1a1a1a 0%, #111 100%);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 28px;
+      position: relative; overflow: hidden;
+      text-align: center;
+    }
+    .cta-section::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: radial-gradient(ellipse at 50% 0%, rgba(200,240,74,0.12) 0%, transparent 65%);
+    }
+    .cta-section h2 {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(32px, 5vw, 60px);
+      font-weight: 800;
+      letter-spacing: -1.5px;
+      position: relative; z-index: 1;
+      margin-bottom: 16px;
+      line-height: 1.1;
+    }
+    .cta-section p { color: var(--muted); font-size: 16px; max-width: 420px; margin: 0 auto 36px; position: relative; z-index: 1; }
+    .cta-form {
+      display: flex; gap: 10px; justify-content: center;
+      position: relative; z-index: 1;
+    }
+    .cta-input {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: var(--off-white);
+      padding: 14px 20px;
+      border-radius: 100px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      width: 280px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .cta-input::placeholder { color: var(--muted); }
+    .cta-input:focus { border-color: rgba(200,240,74,0.5); }
+
+    /* FOOTER */
+    footer {
+      padding: 48px;
+      border-top: 1px solid rgba(255,255,255,0.06);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .footer-logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 18px; color: var(--lime); }
+    .footer-links { display: flex; gap: 24px; }
+    .footer-links a { color: var(--muted); font-size: 13px; text-decoration: none; transition: color 0.2s; }
+    .footer-links a:hover { color: var(--off-white); }
+    .footer-right { font-size: 12px; color: var(--muted); }
+
+    /* SCROLL ANIMATIONS */
+    .reveal { opacity: 0; transform: translateY(30px); transition: opacity 0.7s ease, transform 0.7s ease; }
+    .reveal.visible { opacity: 1; transform: none; }
+
+    @media (max-width: 900px) {
+      nav { padding: 16px 24px; }
+      .nav-links { display: none; }
+      .hero { grid-template-columns: 1fr; padding: 120px 24px 60px; }
+      .hero-right { display: none; }
+      .section, .how-section, .vibes-section { padding: 60px 24px; }
+      .dest-grid { grid-template-columns: 1fr 1fr; grid-template-rows: auto; }
+      .dest-card:first-child { grid-row: auto; grid-column: 1 / 3; height: 280px; }
+      .steps-grid { grid-template-columns: 1fr; }
+      .cta-section { margin: 0 24px 60px; padding: 60px 24px; }
+      .cta-form { flex-direction: column; align-items: center; }
+      .cta-input { width: 100%; max-width: 320px; }
+      footer { flex-direction: column; gap: 24px; text-align: center; padding: 40px 24px; }
+      .section-header { flex-direction: column; align-items: flex-start; gap: 12px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="cursor" id="cursor"></div>
+  <div class="cursor-ring" id="cursorRing"></div>
+
+  <!-- NAV -->
+  <nav>
+    <a class="nav-logo" href="#">TreckNest<span>.</span></a>
+    <ul class="nav-links">
+      <li><a href="#">Explore</a></li>
+      <li><a href="#">Plan</a></li>
+      <li><a href="#">Community</a></li>
+      <li><a href="#">Deals</a></li>
+    </ul>
+    <button class="nav-cta">Start Planning →</button>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+
+    <div class="hero-left">
+      <div class="hero-tag">Now in India — Global Soon</div>
+      <h1>
+        <span class="solid">Trip Planning</span><br/>
+        <span class="highlight">That Actually</span><br/>
+        <span class="orange">Slaps.</span>
+      </h1>
+      <p class="hero-sub">
+        Ditch the boring itineraries. Build your perfect trip in minutes — for the places you actually want to go, with the vibe that's actually you.
+      </p>
+      <div class="hero-actions">
+        <button class="btn-primary">Plan My Trip <span class="arrow">→</span></button>
+        <a class="btn-ghost" href="#">▶ See how it works</a>
+      </div>
+      <div class="hero-stats">
+        <div>
+          <div class="stat-num"></div>
+          <!--<div class="stat-label">Trips planned</div>-->
+        </div>
+        <div>
+          <div class="stat-num"></div>
+          <!--<div class="stat-label">Destinations</div>-->
+        </div>
+        <div>
+          <div class="stat-num">★</div>
+          <!--<div class="stat-label">Rating</div>-->
+        </div>
+      </div>
+    </div>
+
+    <!-- Floating UI cards -->
+    <div class="hero-right">
+      <div class="floating-card card-main">
+        <img src="Rajasthantrecknest.avif" alt="Rajasthan" />
+        <div class="card-main-body">
+          <div class="card-dest">Jaisalmer, Rajasthan</div>
+          <div class="card-sub">🇮🇳 India · 5 days · Desert vibes</div>
+          <div class="card-price-row">
+            <div>
+              <div class="card-price">₹18,500</div>
+              <div class="card-nights">per person · 5 nights</div>
+            </div>
+            <div class="card-tag">🔥 Trending</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="floating-card card-small-1">
+        <div class="emoji">🧭</div>
+        <div class="s-title">AI Itinerary Ready</div>
+        <div class="s-sub">Built for your vibe in 30s</div>
+      </div>
+
+      <div class="floating-card card-small-2">
+        <div class="avatars">
+          <div class="avatar">😄</div>
+          <div class="avatar">🧑</div>
+          <div class="avatar">👩</div>
+          <div class="avatar">+8</div>
+        </div>
+        <div class="going-text"><strong>11 people</strong> going this month</div>
+        <div class="progress-bar"><div class="progress-fill"></div></div>
+      </div>
+
+      <div class="card-badge">✦<span>HOT</span>PICK</div>
+    </div>
+  </section>
+
+  <!-- TICKER -->
+  <div class="ticker-wrap">
+    <div class="ticker">
+      <div class="ticker-item"><div class="ticker-dot"></div>Manali in winter</div>
+      <div class="ticker-item"><div class="ticker-dot"></div>Coorg coffee trails</div>
+      <div class="ticker-item"><div class="ticker-dot"></div>Goa off-season</div>
+      <div class="ticker-item"><div class="ticker-dot"></div>Spiti Valley road trip</div>
+      <div class="ticker-item"><div class="ticker-dot"></div>Pondicherry weekend</div>
+      <div class="ticker-item"><div class="ticker-dot"></div>Meghalaya monsoon</div>
+      <div class="ticker-item"><div class="ticker-dot"></div>Kasol vibes only</div>
+      <div class="ticker-item"><div class="ticker-dot"></div>Andamans escape</div>
+      <!-- duplicate for seamless loop -->
+      <div class="ticker-item"><div class="ticker-dot"></div>Manali in winter</div>
+      <div class="ticker-item"><div class="ticker-dot"></div>Coorg coffee trails</div>
+      <div class="ticker-item"><div class="ticker-dot"></div>Goa off-season</div>
+      <div class="ticker-item"><div class="ticker-dot"></div>Spiti Valley road trip</div>
+      <div class="ticker-item"><div class="ticker-dot"></div>Pondicherry weekend</div>
+      <div class="ticker-item"><div class="ticker-dot"></div>Meghalaya monsoon</div>
+      <div class="ticker-item"><div class="ticker-dot"></div>Kasol vibes only</div>
+      <div class="ticker-item"><div class="ticker-dot"></div>Andamans escape</div>
+    </div>
+  </div>
+
+  <!-- DESTINATIONS -->
+  <section class="section reveal">
+    <div class="section-header">
+      <div>
+        <div class="section-tag">✦ Explore</div>
+        <h2 class="section-title">Places that are<br/>giving right now</h2>
+      </div>
+      <a class="section-link" href="#">View all destinations →</a>
+    </div>
+
+    <div class="dest-grid">
+      <div class="dest-card">
+        <img src="kerelatrecknest.avif" alt="Kerala" />
+        <div class="dest-overlay">
+          <div class="dest-country">🇮🇳 Kerala, India</div>
+          <div class="dest-name">Alleppey Backwaters</div>
+          <div class="dest-vibes">
+            <span class="vibe-chip">🌿 Nature</span>
+            <span class="vibe-chip">🚤 Houseboat</span>
+          </div>
+          <div class="dest-info">
+            <div class="dest-price">from ₹12,000</div>
+            <button class="dest-btn">Plan trip →</button>
+          </div>
+        </div>
+      </div>
+      <div class="dest-card">
+        <img src="Ladakhtrecknest.avif" alt="Ladakh" />
+        <div class="dest-overlay">
+          <div class="dest-country">🇮🇳 Ladakh, India</div>
+          <div class="dest-name">Pangong Lake</div>
+          <div class="dest-vibes"><span class="vibe-chip">⛺ Adventure</span></div>
+          <div class="dest-info">
+            <div class="dest-price">from ₹22,000</div>
+            <button class="dest-btn">Plan trip →</button>
+          </div>
+        </div>
+      </div>
+      <div class="dest-card">
+        <img src="Goatrecknest.avif" alt="Goa" />
+        <div class="dest-overlay">
+          <div class="dest-country">🇮🇳 Goa, India</div>
+          <div class="dest-name">North Goa Nights</div>
+          <div class="dest-vibes"><span class="vibe-chip">🎉 Party</span></div>
+          <div class="dest-info">
+            <div class="dest-price">from ₹8,500</div>
+            <button class="dest-btn">Plan trip →</button>
+          </div>
+        </div>
+      </div>
+      <div class="dest-card">
+        <img src="Himachaltrecknest.avif" alt="Himachal" />
+        <div class="dest-overlay">
+          <div class="dest-country">🇮🇳 Himachal, India</div>
+          <div class="dest-name">Kasol + Kheerganga</div>
+          <div class="dest-vibes"><span class="vibe-chip">🏔️ Trek</span></div>
+          <div class="dest-info">
+            <div class="dest-price">from ₹6,000</div>
+            <button class="dest-btn">Plan trip →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section class="how-section reveal">
+    <div style="max-width:1200px;margin:0 auto">
+      <div class="section-tag" style="text-align:center">✦ How it works</div>
+      <h2 class="section-title" style="text-align:center;margin-top:10px">Three steps.<br/>Zero boring trips.</h2>
+      <div class="steps-grid">
+        <div class="step">
+          <div class="step-num">01</div>
+          <div class="step-icon">🎯</div>
+          <div class="step-title">Tell us your vibe</div>
+          <div class="step-desc">Adventure or chill? Solo or squad? Budget or bougie? Answer a few quick Qs and we'll figure out exactly where you need to be.</div>
+        </div>
+        <div class="step">
+          <div class="step-num">02</div>
+          <div class="step-icon">⚡</div>
+          <div class="step-title">Get your itinerary</div>
+          <div class="step-desc">Our AI builds a day-by-day plan with hotels, activities, and hidden gems — not the tourist trap stuff. Real picks, real prices.</div>
+        </div>
+        <div class="step">
+          <div class="step-num">03</div>
+          <div class="step-icon">✈️</div>
+          <div class="step-title">Book & go</div>
+          <div class="step-desc">Book everything in one place. Share your plan with your crew. Pack your bags. That's literally it.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIBES -->
+  <section class="vibes-section reveal">
+    <div class="section-tag">✦ Trip types</div>
+    <h2 class="section-title" style="margin-top:10px">What's your travel<br/>personality?</h2>
+    <div class="vibes-scroll">
+      <div class="vibe-card active">
+        <div class="vibe-emoji">🏔️</div>
+        <div class="vibe-title">Adventure</div>
+        <div class="vibe-count">1.2K trips planned</div>
+      </div>
+      <div class="vibe-card">
+        <div class="vibe-emoji">🌅</div>
+        <div class="vibe-title">Chill & Reset</div>
+        <div class="vibe-count">980 trips planned</div>
+      </div>
+      <div class="vibe-card">
+        <div class="vibe-emoji">🍜</div>
+        <div class="vibe-title">Foodie Run</div>
+        
+      </div>
+      <div class="vibe-card">
+        <div class="vibe-emoji">👯</div>
+        <div class="vibe-title">Squad Trip</div>
+        <div class="vibe-count">1.5K trips planned</div>
+      </div>
+      <div class="vibe-card">
+        <div class="vibe-emoji">🎒</div>
+        <div class="vibe-title">Solo Backpack</div>
+        <div class="vibe-count"></div>
+      </div>
+      <div class="vibe-card">
+        <div class="vibe-emoji">💑</div>
+        <div class="vibe-title">Couple Goals</div>
+        <div class="vibe-count"></div>
+      </div>
+      <div class="vibe-card">
+        <div class="vibe-emoji">🌍</div>
+        <div class="vibe-title">International</div>
+        <div class="vibe-count"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <div class="cta-section reveal">
+    <h2>Ready to plan your<br/>next trip that <span style="color:var(--lime)">slaps?</span></h2>
+    <p>Join 40,000+ travellers who ditched boring itineraries. Early access is free.</p>
+    <div class="cta-form">
+      <input class="cta-input" type="email" placeholder="drop your email →" />
+      <button class="btn-primary" style="border-radius:100px;">Get Early Access</button>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-logo">TreckNest.</div>
+    <div class="footer-links">
+      <a href="#">About</a>
+      <a href="#">Blog</a>
+      <a href="#">Careers</a>
+      <a href="#">Privacy</a>
+      <a href="#">Twitter</a>
+      <a href="#">Instagram</a>
+    </div>
+    <div class="footer-right">© 2026 TreckNest. Made with ✦ in India.</div>
+  </footer>
+
+  <script>
+    // Custom cursor
+    const cursor = document.getElementById('cursor');
+    const ring = document.getElementById('cursorRing');
+    let mx = 0, my = 0, rx = 0, ry = 0;
+    document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+    (function animateCursor() {
+      cursor.style.left = mx + 'px'; cursor.style.top = my + 'px';
+      rx += (mx - rx) * 0.12; ry += (my - ry) * 0.12;
+      ring.style.left = rx + 'px'; ring.style.top = ry + 'px';
+      requestAnimationFrame(animateCursor);
+    })();
+
+    // Scroll reveal
+    const reveals = document.querySelectorAll('.reveal');
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); } });
+    }, { threshold: 0.12 });
+    reveals.forEach(el => observer.observe(el));
+
+    // Vibe card toggle
+    document.querySelectorAll('.vibe-card').forEach(card => {
+      card.addEventListener('click', () => {
+        document.querySelectorAll('.vibe-card').forEach(c => c.classList.remove('active'));
+        card.classList.add('active');
+      });
+    });
+  </script>
+</body>
+</html>
